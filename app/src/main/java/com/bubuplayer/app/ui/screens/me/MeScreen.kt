@@ -18,19 +18,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.CloudQueue
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.material.icons.outlined.PlaylistPlay
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -45,7 +41,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bubuplayer.app.ui.theme.LocalBubuColors
-import com.bubuplayer.app.ui.theme.MxGreen
 
 @Composable
 fun MeScreen(
@@ -68,44 +63,33 @@ fun MeScreen(
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
-        // 3x3 MX Shortcut Grid (Screenshot #11)
+        // Clean Shortcut Grid (unwanted tools removed, zero duplicates)
         Surface(
             color = colors.surfaceElevated,
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.padding(vertical = 14.dp)) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    MeGridItem(Icons.Outlined.SwapHoriz, "File Transfer", Modifier.weight(1f)) { onNavigate("transfer") }
-                    MeGridItem(Icons.Outlined.Lock, "Private Folder", Modifier.weight(1f)) { onNavigate("private") }
-                    MeGridItem(Icons.Outlined.PlaylistPlay, "Video Playlists", Modifier.weight(1f)) { onNavigate("playlists") }
-                }
-                Spacer(modifier = Modifier.height(14.dp))
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    MeGridItem(Icons.Outlined.FolderOpen, "Media Manager", Modifier.weight(1f)) { onNavigate("manager") }
-                    MeGridItem(Icons.Outlined.Lan, "Local Network", Modifier.weight(1f)) { onNavigate("local_net") }
-                    MeGridItem(Icons.Outlined.MusicNote, "Music Player", Modifier.weight(1f)) { onNavigate("music") }
-                }
-                Spacer(modifier = Modifier.height(14.dp))
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    MeGridItem(Icons.Outlined.CloudQueue, "Cloud Drive", Modifier.weight(1f)) { onNavigate("cloud") }
-                    MeGridItem(Icons.Outlined.DeleteOutline, "Recycle Bin", Modifier.weight(1f)) { onNavigate("recycle") }
-                    Spacer(modifier = Modifier.weight(1f))
-                }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 14.dp)
+            ) {
+                MeGridItem(Icons.Outlined.Lock, "Private Folder", Modifier.weight(1f)) { onNavigate("private") }
+                MeGridItem(Icons.Outlined.PlaylistPlay, "Video Playlists", Modifier.weight(1f)) { onNavigate("playlists") }
+                MeGridItem(Icons.Outlined.Storage, "Media Manager", Modifier.weight(1f)) { onNavigate("manager") }
+                MeGridItem(Icons.Outlined.Link, "URL Stream", Modifier.weight(1f)) { onNavigate("stream") }
             }
         }
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Settings & Tools Menu List
+        // Settings & Info Menu List
         Surface(
             color = colors.surfaceElevated,
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column {
-                MeListRow(Icons.Outlined.Download, "Status Saver", MxGreen) { onNavigate("status") }
-                HorizontalDivider(color = colors.divider, modifier = Modifier.padding(horizontal = 16.dp))
                 MeListRow(Icons.Outlined.Palette, "App Theme", colors.textSecondary) { onNavigate("theme") }
                 HorizontalDivider(color = colors.divider, modifier = Modifier.padding(horizontal = 16.dp))
                 MeListRow(Icons.Outlined.Settings, "Settings", colors.textSecondary) { onNavigate("settings") }

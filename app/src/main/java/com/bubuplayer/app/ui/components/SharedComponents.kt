@@ -126,17 +126,10 @@ fun QuickToolsCarousel(
 ) {
     val colors = LocalBubuColors.current
     val tools = listOf(
-        QuickToolItem("music", "Music", Icons.Outlined.MusicNote, Color(0xFF4285F4)),
-        QuickToolItem("transfer", "File Transfer", Icons.Outlined.SwapHoriz, Color(0xFF34A853)),
-        QuickToolItem("status", "Status Saver", Icons.Outlined.Download, Color(0xFF25D366)),
         QuickToolItem("playlists", "My Playlists", Icons.Outlined.PlaylistPlay, Color(0xFF9C27B0)),
-        QuickToolItem("cleaner", "Cleaner", Icons.Outlined.CleaningServices, Color(0xFFFFB300)),
         QuickToolItem("privacy", "Privacy", Icons.Outlined.Lock, Color(0xFF2196F3)),
-        QuickToolItem("local_net", "Local Net", Icons.Outlined.Lan, Color(0xFF00ACC1)),
         QuickToolItem("stream", "URL Stream", Icons.Outlined.Link, Color(0xFFFF7043)),
-        QuickToolItem("manager", "File Manager", Icons.Outlined.FolderOpen, Color(0xFF5C6BC0)),
-        QuickToolItem("recycle", "Recycle Bin", Icons.Outlined.DeleteOutline, Color(0xFF78909C)),
-        QuickToolItem("cloud", "Cloud Drive", Icons.Outlined.CloudQueue, Color(0xFF039BE5))
+        QuickToolItem("manager", "Storage", Icons.Outlined.FolderOpen, Color(0xFF5C6BC0))
     )
 
     Row(

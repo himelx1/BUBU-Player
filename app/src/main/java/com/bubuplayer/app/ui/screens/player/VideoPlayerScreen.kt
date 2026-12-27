@@ -34,6 +34,9 @@ import com.bubuplayer.app.ui.components.MxSlimSlider
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -150,6 +153,9 @@ fun VideoPlayerScreen(
     var gestureIsSeek by remember { mutableStateOf(false) }
     var gesturePercent by remember { mutableFloatStateOf(0f) }
     var seekDeltaMs by remember { mutableLongStateOf(0L) }
+    var dragBrightness by remember { mutableFloatStateOf(0.5f) }
+    var dragVolume by remember { mutableFloatStateOf(0.5f) }
+    var lastAppliedVol by remember { mutableStateOf(-1) }
 
     // Keep screen on while video player is open
     DisposableEffect(Unit) {
@@ -233,18 +239,24 @@ fun VideoPlayerScreen(
                 .pointerInput(isLocked) {
                     if (isLocked) return@pointerInput
                     detectVerticalDragGestures(
+                        onDragStart = { startOffset ->
+                            val lp = activity?.window?.attributes
+                            dragBrightness = (lp?.screenBrightness ?: 0.5f).let { if (it < 0f) 0.5f else it }
+                            val curInt = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                            dragVolume = curInt.toFloat() / maxVolume
+                            lastAppliedVol = curInt
+                            gestureIsBrightness = startOffset.x < size.width / 2f
+                            gestureIsSeek = false
+                        },
                         onDragEnd = { gestureHudText = null },
                         onDragCancel = { gestureHudText = null }
                     ) { change, dragAmount ->
                         change.consume()
-                        val isLeft = change.position.x < size.width / 2f
                         val delta = -dragAmount / size.height.coerceAtLeast(1)
-                        if (isLeft) {
-                            gestureIsBrightness = true
-                            gestureIsSeek = false
+                        if (gestureIsBrightness) {
+                            val next = (dragBrightness + delta * 1.25f).coerceIn(0.05f, 1.0f)
+                            dragBrightness = next
                             val lp = activity?.window?.attributes
-                            val cur = (lp?.screenBrightness ?: 0.5f).let { if (it < 0f) 0.5f else it }
-                            val next = (cur + delta * 1.4f).coerceIn(0.05f, 1.0f)
                             if (lp != null) {
                                 lp.screenBrightness = next
                                 activity.window.attributes = lp
@@ -252,12 +264,13 @@ fun VideoPlayerScreen(
                             gesturePercent = next
                             gestureHudText = "${(next * 100).toInt()}%"
                         } else {
-                            gestureIsBrightness = false
-                            gestureIsSeek = false
-                            val curVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / maxVolume
-                            val next = (curVol + delta * 1.4f).coerceIn(0f, 1f)
-                            val nextInt = (next * maxVolume).toInt().coerceIn(0, maxVolume)
-                            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, nextInt, 0)
+                            val next = (dragVolume + delta * 1.25f).coerceIn(0f, 1f)
+                            dragVolume = next
+                            val nextInt = kotlin.math.round(next * maxVolume).toInt().coerceIn(0, maxVolume)
+                            if (nextInt != lastAppliedVol) {
+                                lastAppliedVol = nextInt
+                                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, nextInt, 0)
+                            }
                             gesturePercent = next
                             gestureHudText = "${(next * 100).toInt()}%"
                         }
@@ -543,18 +556,34 @@ fun VideoPlayerScreen(
                                     .padding(horizontal = 8.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(72.dp)
+                                        .height(44.dp)
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(Color(0xFF23272D))
+                                ) {
+                                    AsyncImage(
+                                        model = v.uri,
+                                        contentDescription = v.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = v.displayName,
                                         color = if (isCurrent) colors.accent else Color.White,
-                                        fontSize = 13.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        fontSize = 12.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        lineHeight = 15.sp
                                     )
                                     Text(
                                         text = "${formatDuration(v.durationMs)} • ${v.resolutionLabel}",
                                         color = Color(0xFF9EA6B0),
-                                        fontSize = 11.sp
+                                        fontSize = 10.sp
                                     )
                                 }
                             }
@@ -615,7 +644,7 @@ fun VideoPlayerScreen(
             containerColor = colors.surfaceElevated,
             title = { Text("Playback Speed", color = colors.textPrimary) },
             text = {
-                Column {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     speeds.forEach { s ->
                         Row(
                             modifier = Modifier
@@ -624,7 +653,7 @@ fun VideoPlayerScreen(
                                     controller.setSpeed(s)
                                     showSpeedDialog = false
                                 }
-                                .padding(vertical = 8.dp),
+                                .padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(selected = speed == s, onClick = {

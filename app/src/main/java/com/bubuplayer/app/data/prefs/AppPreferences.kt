@@ -37,6 +37,7 @@ class AppPreferences(private val context: Context) {
         private val KEY_STREAM_HISTORY = stringPreferencesKey("stream_history_json")
         private val KEY_DECODER_MODE = stringPreferencesKey("decoder_mode")
         private val KEY_EQ_PRESET = intPreferencesKey("eq_preset")
+        private val KEY_PINNED_FOLDERS = stringSetPreferencesKey("pinned_folders")
     }
 
     val themeMode: Flow<ThemeMode> = context.dataStore.data.map { prefs ->
@@ -87,6 +88,18 @@ class AppPreferences(private val context: Context) {
 
     val streamHistory: Flow<List<StreamHistoryItem>> = context.dataStore.data.map { prefs ->
         decodeStreamHistory(prefs[KEY_STREAM_HISTORY])
+    }
+
+    val pinnedFolders: Flow<Set<String>> = context.dataStore.data.map { prefs ->
+        prefs[KEY_PINNED_FOLDERS] ?: emptySet()
+    }
+
+    suspend fun togglePinnedFolder(path: String) {
+        context.dataStore.edit { prefs ->
+            val current = (prefs[KEY_PINNED_FOLDERS] ?: emptySet()).toMutableSet()
+            if (!current.add(path)) current.remove(path)
+            prefs[KEY_PINNED_FOLDERS] = current
+        }
     }
 
     val decoderMode: Flow<String> = context.dataStore.data.map { prefs ->
