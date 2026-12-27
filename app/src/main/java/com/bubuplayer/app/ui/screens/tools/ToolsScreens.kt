@@ -73,6 +73,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import android.content.Intent
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import com.bubuplayer.app.data.model.MediaPlaylist
 import com.bubuplayer.app.data.model.PipControlMode
@@ -445,6 +451,7 @@ private fun PlaylistRowCard(title: String, subtitle: String, onClick: () -> Unit
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MediaManagerScreen(
     stats: StorageStats?,
@@ -453,7 +460,9 @@ fun MediaManagerScreen(
     onBack: () -> Unit
 ) {
     val colors = LocalBubuColors.current
+    val context = LocalContext.current
     val largeFiles = remember(videos) { videos.sortedByDescending { it.sizeBytes }.take(20) }
+    var actionVideo by remember { mutableStateOf<VideoItem?>(null) }
 
     Column(
         modifier = Modifier
@@ -541,12 +550,64 @@ fun MediaManagerScreen(
                 VideoListRow(
                     video = v,
                     onClick = { onPlayVideos(largeFiles, largeFiles.indexOf(v).coerceAtLeast(0)) },
-                    onMoreClick = {}
+                    onMoreClick = { actionVideo = v }
                 )
             }
         }
     }
+    actionVideo?.let { video ->
+        ModalBottomSheet(
+            onDismissRequest = { actionVideo = null },
+            containerColor = colors.surfaceElevated
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
+            ) {
+                Text(video.displayName, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${formatFileSize(video.sizeBytes)} • ${video.resolutionLabel}", color = colors.textSecondary, fontSize = 12.sp)
+                Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider(color = colors.divider)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            onPlayVideos(largeFiles, largeFiles.indexOf(video).coerceAtLeast(0))
+                            actionVideo = null
+                        }
+                        .padding(vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Outlined.PlayArrow, contentDescription = null, tint = colors.textPrimary)
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Text("Play", color = colors.textPrimary, fontSize = 14.sp)
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = video.mimeType
+                                putExtra(Intent.EXTRA_STREAM, video.uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(shareIntent, "Share video"))
+                            actionVideo = null
+                        }
+                        .padding(vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Outlined.Share, contentDescription = null, tint = colors.textPrimary)
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Text("Share", color = colors.textPrimary, fontSize = 14.sp)
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+        }
+    }
 }
+
 
 @Composable
 fun NetworkStreamScreen(

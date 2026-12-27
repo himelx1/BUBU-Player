@@ -26,6 +26,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import com.bubuplayer.app.ui.components.MxSlimSlider
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Album
 import androidx.compose.material.icons.outlined.Equalizer
@@ -194,25 +201,56 @@ fun MusicScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Search ${tabs[selectedTab]}...", fontSize = 13.sp, color = colors.textSecondary) },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(18.dp)) },
-                singleLine = true,
-                shape = RoundedCornerShape(10.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = colors.surface,
-                    unfocusedContainerColor = colors.surface,
-                    focusedBorderColor = colors.accent,
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedTextColor = colors.textPrimary,
-                    unfocusedTextColor = colors.textPrimary
-                ),
+            Row(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
-            )
+                    .height(42.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.divider, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Outlined.Search,
+                    contentDescription = null,
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (searchQuery.isEmpty()) {
+                        Text(
+                            text = "Search ${tabs[selectedTab]}...",
+                            color = colors.textSecondary,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        singleLine = true,
+                        textStyle = TextStyle(color = colors.textPrimary, fontSize = 13.sp),
+                        cursorBrush = SolidColor(colors.accent),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(
+                        onClick = { searchQuery = "" },
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Close,
+                            contentDescription = "Clear",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
             if (selectedTab == 0) {
                 OutlinedButton(
                     onClick = {
@@ -415,6 +453,8 @@ fun MusicFullPlayerScreen(
     var showEqSheet by remember { mutableStateOf(false) }
     var showQueueSheet by remember { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
+    var showSpeedDialog by remember { mutableStateOf(false) }
+    val playbackSpeed by controller.playbackSpeed.collectAsState()
 
     val infiniteTransition = rememberInfiniteTransition(label = "vinyl")
     val rotation by infiniteTransition.animateFloat(
@@ -547,11 +587,15 @@ fun MusicFullPlayerScreen(
             IconButton(onClick = { showEqSheet = true }) {
                 Icon(Icons.Outlined.Equalizer, contentDescription = "EQ", tint = Color.White)
             }
-            IconButton(onClick = {
-                val nextSpeed = if (controller.playbackSpeed.value >= 1.5f) 1.0f else controller.playbackSpeed.value + 0.25f
-                controller.setSpeed(nextSpeed)
-            }) {
-                Icon(Icons.Outlined.Speed, contentDescription = "Speed", tint = Color.White)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { showSpeedDialog = true }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Icon(Icons.Outlined.Speed, contentDescription = "Speed", tint = if (playbackSpeed != 1.0f) colors.accent else Color.White)
+                Text("${playbackSpeed}x", color = if (playbackSpeed != 1.0f) colors.accent else Color(0xFF9EA6B0), fontSize = 10.sp)
             }
             IconButton(onClick = { currentUri?.let(onToggleFavourite) }) {
                 Icon(
@@ -573,14 +617,12 @@ fun MusicFullPlayerScreen(
             Text(formatDuration(positionMs), color = Color(0xFF9EA6B0), fontSize = 12.sp)
             Text(formatDuration(durationMs), color = Color(0xFF9EA6B0), fontSize = 12.sp)
         }
-        Slider(
+        MxSlimSlider(
             value = if (durationMs > 0) positionMs.toFloat() / durationMs else 0f,
             onValueChange = { if (durationMs > 0) controller.seekTo((it * durationMs).toLong()) },
-            colors = SliderDefaults.colors(
-                thumbColor = colors.accent,
-                activeTrackColor = colors.accent,
-                inactiveTrackColor = Color.White.copy(alpha = 0.25f)
-            )
+            activeColor = colors.accent,
+            inactiveColor = Color.White.copy(alpha = 0.25f),
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -640,6 +682,43 @@ fun MusicFullPlayerScreen(
                 Text("Playing Queue", color = Color.White, fontSize = 13.sp)
             }
         }
+    }
+
+    if (showSpeedDialog) {
+        val speeds = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f)
+        AlertDialog(
+            onDismissRequest = { showSpeedDialog = false },
+            containerColor = colors.surfaceElevated,
+            title = { Text("Playback Speed", color = colors.textPrimary) },
+            text = {
+                Column {
+                    speeds.forEach { s ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    controller.setSpeed(s)
+                                    showSpeedDialog = false
+                                }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = playbackSpeed == s, onClick = {
+                                controller.setSpeed(s)
+                                showSpeedDialog = false
+                            })
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("${s}x", color = colors.textPrimary, fontSize = 14.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSpeedDialog = false }) {
+                    Text("Close", color = colors.accent)
+                }
+            }
+        )
     }
 
     if (showEqSheet) {

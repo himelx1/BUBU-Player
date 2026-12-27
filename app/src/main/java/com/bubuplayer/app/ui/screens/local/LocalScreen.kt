@@ -544,6 +544,7 @@ fun LocalScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FolderDetailScreen(
     folderName: String,
@@ -553,7 +554,9 @@ fun FolderDetailScreen(
     onToggleFavourite: (String) -> Unit
 ) {
     val colors = LocalBubuColors.current
+    val context = LocalContext.current
     var layoutMode by remember { mutableStateOf(LayoutMode.LIST) }
+    var actionVideo by remember { mutableStateOf<VideoItem?>(null) }
 
     Box(
         modifier = Modifier
@@ -596,7 +599,7 @@ fun FolderDetailScreen(
                         VideoListRow(
                             video = v,
                             onClick = { onPlayVideos(videos, videos.indexOf(v).coerceAtLeast(0)) },
-                            onMoreClick = { onToggleFavourite(v.uriString) }
+                            onMoreClick = { actionVideo = v }
                         )
                     }
                 }
@@ -611,7 +614,7 @@ fun FolderDetailScreen(
                         VideoGridTile(
                             video = v,
                             onClick = { onPlayVideos(videos, videos.indexOf(v).coerceAtLeast(0)) },
-                            onMoreClick = { onToggleFavourite(v.uriString) }
+                            onMoreClick = { actionVideo = v }
                         )
                     }
                 }
@@ -633,7 +636,48 @@ fun FolderDetailScreen(
             }
         }
     }
+    actionVideo?.let { video ->
+        ModalBottomSheet(
+            onDismissRequest = { actionVideo = null },
+            containerColor = colors.surfaceElevated
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp)
+            ) {
+                Text(
+                    text = video.displayName,
+                    color = colors.textPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                )
+                HorizontalDivider(color = colors.divider)
+                ActionSheetItem(Icons.Outlined.PlayArrow, "Play") {
+                    onPlayVideos(videos, videos.indexOf(video).coerceAtLeast(0))
+                    actionVideo = null
+                }
+                ActionSheetItem(Icons.Outlined.FavoriteBorder, "Favourite") {
+                    onToggleFavourite(video.uriString)
+                    actionVideo = null
+                }
+                ActionSheetItem(Icons.Outlined.Share, "Share") {
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = video.mimeType
+                        putExtra(Intent.EXTRA_STREAM, video.uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(Intent.createChooser(shareIntent, "Share video"))
+                    actionVideo = null
+                }
+            }
+        }
+    }
 }
+
 
 @Composable
 private fun FolderListRow(folder: VideoFolder, onClick: () -> Unit) {

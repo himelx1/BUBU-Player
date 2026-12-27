@@ -26,7 +26,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import com.bubuplayer.app.ui.components.MxSlimSlider
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -318,6 +322,8 @@ fun VideoPlayerScreen(
                 onClick = { isLocked = false },
                 modifier = Modifier
                     .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .displayCutoutPadding()
                     .padding(20.dp)
                     .background(Color.Black.copy(alpha = 0.55f), CircleShape)
             ) {
@@ -343,7 +349,9 @@ fun VideoPlayerScreen(
                                 listOf(Color.Black.copy(alpha = 0.8f), Color.Transparent)
                             )
                         )
-                        .padding(top = 12.dp, start = 6.dp, end = 6.dp, bottom = 18.dp)
+                        .statusBarsPadding()
+                        .displayCutoutPadding()
+                        .padding(top = 6.dp, start = 6.dp, end = 6.dp, bottom = 16.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -412,26 +420,25 @@ fun VideoPlayerScreen(
                                 listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))
                             )
                         )
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                        .navigationBarsPadding()
+                        .displayCutoutPadding()
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(formatDuration(positionMs), color = Color.White, fontSize = 12.sp)
-                        Slider(
+                        MxSlimSlider(
                             value = if (durationMs > 0) positionMs.toFloat() / durationMs else 0f,
                             onValueChange = { frac ->
                                 if (durationMs > 0) controller.seekTo((frac * durationMs).toLong())
                             },
+                            activeColor = colors.accent,
+                            inactiveColor = Color.White.copy(alpha = 0.35f),
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = 8.dp),
-                            colors = SliderDefaults.colors(
-                                thumbColor = colors.accent,
-                                activeTrackColor = colors.accent,
-                                inactiveTrackColor = Color.White.copy(alpha = 0.35f)
-                            )
+                                .padding(horizontal = 10.dp)
                         )
                         Text(formatDuration(durationMs), color = Color.White, fontSize = 12.sp)
                     }
@@ -501,6 +508,9 @@ fun VideoPlayerScreen(
                     .width(290.dp)
                     .align(Alignment.CenterEnd)
                     .background(Color(0xEE121417))
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .displayCutoutPadding()
                     .padding(14.dp)
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {

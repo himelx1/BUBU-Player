@@ -6,16 +6,19 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.CloudQueue
@@ -33,6 +36,7 @@ import androidx.compose.material.icons.outlined.QueueMusic
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
@@ -64,6 +68,57 @@ data class QuickToolItem(
     val bgColor: Color,
     val iconTint: Color = Color.White
 )
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MxSlimSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    activeColor: Color,
+    inactiveColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Slider(
+        value = value.coerceIn(valueRange.start, valueRange.endInclusive),
+        onValueChange = onValueChange,
+        valueRange = valueRange,
+        modifier = modifier.height(28.dp),
+        colors = SliderDefaults.colors(
+            thumbColor = activeColor,
+            activeTrackColor = activeColor,
+            inactiveTrackColor = inactiveColor
+        ),
+        thumb = {
+            Box(
+                modifier = Modifier
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(activeColor)
+            )
+        },
+        track = { sliderState ->
+            val fraction = ((sliderState.value - valueRange.start) /
+                (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f))
+                .coerceIn(0f, 1f)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(inactiveColor)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(activeColor)
+                )
+            }
+        }
+    )
+}
 
 @Composable
 fun QuickToolsCarousel(
@@ -225,12 +280,15 @@ fun EqualizerPanel(
         "Dance" to listOf(600, 0, 200, 400, 100),
         "Flat" to listOf(0, 0, 0, 0, 0)
     )
-    val freqLabels = listOf("60 Hz", "230 Hz", "910 Hz", "3600 Hz", "14000 Hz")
+    val freqLabels = listOf("60 Hz", "230 Hz", "910 Hz", "3.6 kHz", "14 kHz")
 
+    // Vertically scrollable so landscape never clips Bass Boost / Virtualizer
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(16.dp)
+            .heightIn(max = 420.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -261,7 +319,7 @@ fun EqualizerPanel(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -275,32 +333,34 @@ fun EqualizerPanel(
                         onUpdate(eqState.copy(enabled = true, presetName = name, bandLevels = levels))
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (selected) colors.accent else colors.surfaceElevated,
+                        containerColor = if (selected) colors.accent else colors.surface,
                         contentColor = if (selected) Color.White else colors.textSecondary
                     ),
                     shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.height(32.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 0.dp)
+                    modifier = Modifier.height(30.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
                 ) {
                     Text(name, fontSize = 12.sp)
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         eqState.bandLevels.forEachIndexed { idx, level ->
             val db = level / 100
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = freqLabels.getOrElse(idx) { "" },
                     color = colors.textSecondary,
                     fontSize = 11.sp,
-                    modifier = Modifier.width(62.dp)
+                    modifier = Modifier.width(56.dp)
                 )
-                Slider(
+                MxSlimSlider(
                     value = level.toFloat(),
                     onValueChange = { v ->
                         val next = eqState.bandLevels.toMutableList()
@@ -308,50 +368,55 @@ fun EqualizerPanel(
                         onUpdate(eqState.copy(enabled = true, presetName = "Custom", bandLevels = next))
                     },
                     valueRange = -1500f..1500f,
-                    modifier = Modifier.weight(1f),
-                    colors = SliderDefaults.colors(
-                        thumbColor = colors.accent,
-                        activeTrackColor = colors.accent
-                    )
+                    activeColor = colors.accent,
+                    inactiveColor = colors.divider,
+                    modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = "${if (db > 0) "+" else ""}$db dB",
                     color = colors.textSecondary,
                     fontSize = 11.sp,
-                    modifier = Modifier.width(44.dp),
+                    modifier = Modifier.width(46.dp),
                     textAlign = TextAlign.End
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Bass Boost", color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.width(78.dp))
-            Slider(
+            Text("Bass Boost", color = colors.textSecondary, fontSize = 11.sp, modifier = Modifier.width(72.dp))
+            MxSlimSlider(
                 value = eqState.bassBoost.toFloat(),
                 onValueChange = { onUpdate(eqState.copy(enabled = true, bassBoost = it.toInt())) },
                 valueRange = 0f..1000f,
-                modifier = Modifier.weight(1f),
-                colors = SliderDefaults.colors(thumbColor = colors.accent, activeTrackColor = colors.accent)
+                activeColor = colors.accent,
+                inactiveColor = colors.divider,
+                modifier = Modifier.weight(1f)
             )
-            Text("${eqState.bassBoost / 10}%", color = colors.textSecondary, fontSize = 11.sp, modifier = Modifier.width(36.dp), textAlign = TextAlign.End)
+            Text("${eqState.bassBoost / 10}%", color = colors.textSecondary, fontSize = 11.sp, modifier = Modifier.width(40.dp), textAlign = TextAlign.End)
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Virtualizer", color = colors.textSecondary, fontSize = 12.sp, modifier = Modifier.width(78.dp))
-            Slider(
+            Text("Virtualizer", color = colors.textSecondary, fontSize = 11.sp, modifier = Modifier.width(72.dp))
+            MxSlimSlider(
                 value = eqState.virtualizer.toFloat(),
                 onValueChange = { onUpdate(eqState.copy(enabled = true, virtualizer = it.toInt())) },
                 valueRange = 0f..1000f,
-                modifier = Modifier.weight(1f),
-                colors = SliderDefaults.colors(thumbColor = colors.accent, activeTrackColor = colors.accent)
+                activeColor = colors.accent,
+                inactiveColor = colors.divider,
+                modifier = Modifier.weight(1f)
             )
-            Text("${eqState.virtualizer / 10}%", color = colors.textSecondary, fontSize = 11.sp, modifier = Modifier.width(36.dp), textAlign = TextAlign.End)
+            Text("${eqState.virtualizer / 10}%", color = colors.textSecondary, fontSize = 11.sp, modifier = Modifier.width(40.dp), textAlign = TextAlign.End)
         }
+        Spacer(modifier = Modifier.height(10.dp))
     }
 }
